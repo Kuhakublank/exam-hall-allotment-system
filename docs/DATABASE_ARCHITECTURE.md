@@ -10,11 +10,21 @@ This document describes the PostgreSQL database schema for the **Automated Exami
 erDiagram
     USERS {
         int user_id PK
+        string full_name
         string username UK
         string email UK
         string password_hash
-        string role
+        string role "CHECK (superadmin, admin)"
         boolean is_active
+        datetime created_at
+    }
+
+    AUDIT_LOGS {
+        int log_id PK
+        int user_id FK
+        string actor_username
+        string action
+        string description
         datetime created_at
     }
 
@@ -110,6 +120,8 @@ erDiagram
         int seat_id FK
     }
 
+    USERS ||--o{ AUDIT_LOGS : "records"
+
     EXAM_SESSIONS ||--o{ EXAM_REGISTRATIONS : "includes"
     STUDENTS ||--o{ EXAM_REGISTRATIONS : "enrolls in"
     SUBJECTS ||--o{ EXAM_REGISTRATIONS : "examined via"
@@ -131,9 +143,9 @@ erDiagram
 
 ## Plain-English Explanation of Entities & Relationships
 
-1. **`users`**
-   - Stores authorized administrator accounts (login credentials stored as secure password hashes, never plaintext) and roles.
-   - Standalone table used for authentication and protecting administrative routes.
+1. **`users`** and **`audit_logs`** *(1-to-Many)*
+   - `users` stores authorized accounts (`superadmin` or `admin`, enforced by a database `CHECK` constraint), optional `full_name`, unique `username` and `email`, hashed passwords, and `is_active` status.
+   - `audit_logs` records administrative and security events (`user_id` with `ON DELETE SET NULL`, `actor_username`, `action`, `description`, `created_at`) without storing passwords or secrets. Only Super Admins can view audit logs.
 
 2. **`students`**
    - Stores every student's unique `roll_number`, `name`, `class_name`, `section`, and accessibility requirement (`requires_accessible_seat`).

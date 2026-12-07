@@ -4,6 +4,7 @@ from sqlalchemy import func, or_
 
 from app.extensions import db
 from app.models import ExamRegistration, SeatingAssignment, Student
+from app.services.audit_service import record_audit_event
 
 
 def validate_student_inputs(
@@ -116,6 +117,11 @@ def create_student(
     )
     student = Student(**data)
     db.session.add(student)
+    record_audit_event(
+        action="STUDENT_CREATED",
+        description=f"Added student '{student.name}' ({student.roll_number}).",
+        commit=False,
+    )
     db.session.commit()
     return student
 
@@ -146,6 +152,11 @@ def update_student(
 
     for key, value in data.items():
         setattr(student, key, value)
+    record_audit_event(
+        action="STUDENT_UPDATED",
+        description=f"Updated student '{student.name}' ({student.roll_number}).",
+        commit=False,
+    )
     db.session.commit()
     return student
 
@@ -167,5 +178,12 @@ def delete_student(student_id: int) -> None:
         raise ValueError(
             "Cannot delete this student because they have existing exam registrations or seating records."
         )
+    roll = student.roll_number
+    name = student.name
     db.session.delete(student)
+    record_audit_event(
+        action="STUDENT_DELETED",
+        description=f"Deleted student '{name}' ({roll}).",
+        commit=False,
+    )
     db.session.commit()

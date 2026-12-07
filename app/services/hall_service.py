@@ -4,6 +4,7 @@ from sqlalchemy import func
 
 from app.extensions import db
 from app.models import Hall, Seat, SeatingAssignment
+from app.services.audit_service import record_audit_event
 
 
 def format_seat_label(row_num: int, col_num: int) -> str:
@@ -96,6 +97,11 @@ def create_hall(
         for c in range(1, columns + 1)
     ]
     db.session.add_all(seats)
+    record_audit_event(
+        action="HALL_CREATED",
+        description=f"Created hall '{hall.hall_name}' ({hall.rows}x{hall.columns}, cap={hall.capacity}).",
+        commit=False,
+    )
     db.session.commit()
     return hall
 
@@ -146,6 +152,11 @@ def update_hall(
     hall.rows = rows
     hall.columns = columns
     hall.capacity = capacity
+    record_audit_event(
+        action="HALL_UPDATED",
+        description=f"Updated hall '{hall.hall_name}' ({hall.rows}x{hall.columns}, cap={hall.capacity}).",
+        commit=False,
+    )
     db.session.commit()
     return hall
 
@@ -157,6 +168,11 @@ def toggle_hall_active(hall_id: int) -> Hall:
         raise ValueError("Examination hall not found.")
 
     hall.is_active = not hall.is_active
+    record_audit_event(
+        action="HALL_REACTIVATED" if hall.is_active else "HALL_DEACTIVATED",
+        description=f"{'Reactivated' if hall.is_active else 'Deactivated'} hall '{hall.hall_name}'.",
+        commit=False,
+    )
     db.session.commit()
     return hall
 
@@ -195,6 +211,11 @@ def toggle_seat_blocked(seat_id: int) -> Seat:
         raise ValueError("Seat not found.")
 
     seat.is_blocked = not seat.is_blocked
+    record_audit_event(
+        action="SEAT_BLOCKED" if seat.is_blocked else "SEAT_UNBLOCKED",
+        description=f"{'Blocked' if seat.is_blocked else 'Unblocked'} seat {seat.seat_label} (hall_id={seat.hall_id}).",
+        commit=False,
+    )
     db.session.commit()
     return seat
 

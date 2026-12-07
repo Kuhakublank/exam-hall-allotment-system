@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
 from app.models import Student
+from app.services.audit_service import record_audit_event
 from app.services.student_service import validate_student_inputs
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB safeguard
@@ -228,6 +229,11 @@ def import_students_from_file(stream: BinaryIO, filename: str) -> ImportResult:
     students = [Student(**item) for item in validated_rows]
     try:
         db.session.add_all(students)
+        record_audit_event(
+            action="STUDENTS_IMPORTED",
+            description=f"Imported {len(students)} student record(s) from '{os.path.basename(filename or 'upload')}'.",
+            commit=False,
+        )
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Management | Exam Seating System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap align-items-center pb-2 mb-4 border-bottom gap-2">
+  <div>
+    <h1 class="h3 mb-1">Admin Account Management</h1>
+    <p class="text-muted small mb-0">Create, edit, activate/deactivate, and manage administrator accounts</p>
+  </div>
+  <a href="{{ url_for('users.create') }}" class="btn btn-primary">
+    <i class="bi bi-person-plus me-1"></i>Create Admin Account
+  </a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" action="{{ url_for('users.index') }}" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label for="userSearch" class="form-label small fw-semibold">Search</label>
+        <input id="userSearch" type="text" name="q" value="{{ search }}" class="form-control" placeholder="Name, username, or email...">
+      </div>
+      <div class="col-md-2">
+        <label for="roleFilter" class="form-label small fw-semibold">Role</label>
+        <select id="roleFilter" name="role" class="form-select">
+          <option value="">All Roles</option>
+          <option value="superadmin" {% if role_filter == 'superadmin' %}selected{% endif %}>Super Admin</option>
+          <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="statusFilter" class="form-label small fw-semibold">Status</label>
+        <select id="statusFilter" name="status" class="form-select">
+          <option value="">All Statuses</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-1">
+        <button type="submit" class="btn btn-primary w-100">Filter</button>
+        {% if search or role_filter or status_filter %}
+        <a href="{{ url_for('users.index') }}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    {% if users %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Full Name</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr class="{% if not u.is_active %}table-secondary text-muted{% endif %}">
+            <td class="fw-semibold">
+              {{ u.full_name or "—" }}
+              {% if u.user_id == current_user.user_id %}
+              <span class="badge bg-light text-dark border ms-1">You</span>
+              {% endif %}
+            </td>
+            <td><code>{{ u.username }}</code></td>
+            <td>{{ u.email }}</td>
+            <td>
+              {% if u.is_superadmin %}
+              <span class="badge bg-primary">Super Admin</span>
+              {% else %}
+              <span class="badge bg-secondary">Admin</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.is_active %}
+              <span class="badge bg-success">Active</span>
+              {% else %}
+              <span class="badge bg-danger">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                <a href="{{ url_for('users.edit', user_id=u.user_id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+                {% if u.user_id != current_user.user_id %}
+                <form method="post" action="{{ url_for('users.toggle_active', user_id=u.user_id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  {% if u.is_active %}
+                  <button type="submit" class="btn btn-outline-warning btn-sm">Deactivate</button>
+                  {% else %}
+                  <button type="submit" class="btn btn-outline-success btn-sm">Activate</button>
+                  {% endif %}
+                </form>
+                {% if not u.is_superadmin %}
+                <form method="post" action="{{ url_for('users.delete', user_id=u.user_id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                </form>
+                {% endif %}
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted text-center py-4 mb-0">No administrator accounts match the current filters.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

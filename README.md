@@ -1,6 +1,6 @@
 # Automated Examination Hall Allotment and Seating Arrangement System
 
-Web-based academic software prototype for automating examination hall allotment (First-Fit Decreasing) and constraint-based seating arrangement (Backtracking Search with Minimum Remaining Values and Forward Checking, compared against a Greedy First-Fit baseline).
+Web-based academic software prototype for automating examination hall allotment (First-Fit Decreasing) and constraint-based seating arrangement (Backtracking Search with Minimum Remaining Values and Forward Checking, compared against a Greedy First-Fit baseline), secured with Role-Based Access Control (`superadmin` and `admin`) and audit logging.
 
 ---
 
@@ -9,7 +9,7 @@ Web-based academic software prototype for automating examination hall allotment 
 - **Frontend:** HTML, CSS, JavaScript, Bootstrap 5
 - **Backend:** Python 3.15, Flask, Flask-SQLAlchemy, Flask-Migrate, Flask-Login, Flask-WTF
 - **Database:** PostgreSQL 17
-- **File Processing:** Pandas, OpenPyXL (added in Phase 4)
+- **File Processing:** Pandas, OpenPyXL
 - **Reporting:** HTML Print View, ReportLab PDF (added in Phase 9)
 - **Optional Verification:** Google OR-Tools CP-SAT (added in Phase 8)
 - **Testing:** Pytest
@@ -21,25 +21,17 @@ Web-based academic software prototype for automating examination hall allotment 
 ```text
 Exam-Hall-Allotment-System/
 ├── app/
-│   ├── __init__.py                   # Flask application factory
-│   ├── cli.py                        # Secure Flask CLI commands (create-admin)
-│   ├── config.py                     # Environment-based configuration
+│   ├── __init__.py                   # Flask application factory & error handlers
+│   ├── cli.py                        # CLI commands (create-superadmin, create-admin, promote-superadmin)
+│   ├── config.py                     # Environment-based configuration & upload limits
 │   ├── extensions.py                 # SQLAlchemy, Migrate, LoginManager, CSRFProtect
-│   ├── models/                       # PostgreSQL database models
+│   ├── models/                       # PostgreSQL database models (including User & AuditLog)
 │   ├── algorithms/                   # Pure Python hall & seating algorithms
-│   │   ├── structures.py             # Shared dataclasses (StudentInput, SeatNode, HallGrid)
-│   │   ├── hall_allotment_ffd.py     # First-Fit Decreasing hall allocator
-│   │   ├── mrv.py                    # Minimum Remaining Values (MRV) heuristic
-│   │   ├── forward_checking.py       # Forward Checking & domain restoration
-│   │   ├── backtracking.py           # Main Backtracking seating engine
-│   │   ├── greedy.py                 # Greedy First-Fit baseline
-│   │   ├── validator.py              # Independent seating constraint validator
-│   │   └── cpsat_verifier.py         # Optional OR-Tools CP-SAT verifier
-│   ├── services/                     # Business, auth, import, validation & reporting services
-│   ├── routes/                       # Modular Flask Blueprints per feature
+│   ├── services/                     # Auth/RBAC, audit, hall, student, import & reporting services
+│   ├── routes/                       # Modular Flask Blueprints (auth, dashboard, users, audit, halls, seats, students...)
 │   ├── templates/                    # Bootstrap 5 Jinja2 HTML templates
 │   └── static/                       # Custom CSS and JavaScript assets
-├── docs/                             # Technical specification & DB architecture diagram
+├── docs/                             # Technical specification, DB diagram & RBAC docs
 ├── migrations/                       # Alembic / Flask-Migrate database migrations
 ├── tests/                            # Automated unit, integration & synthetic tests
 ├── .env.example                      # Safe environment variable template
@@ -50,7 +42,7 @@ Exam-Hall-Allotment-System/
 
 ---
 
-## Project Setup (Windows)
+## Project Setup & Installation (Windows)
 
 ### 1. Prerequisites
 - Python 3.11+ (verified with Python 3.15.2 via `py`)
@@ -75,21 +67,26 @@ DATABASE_URL=postgresql+psycopg2://postgres:YOUR_POSTGRES_PASSWORD@localhost:543
 
 ### 4. Apply Database Migrations
 ```powershell
-flask --app run.py db upgrade
+.\.venv\Scripts\flask.exe --app run.py db upgrade
 ```
 
-### 5. Create the Initial Administrator Account
-Create your administrator account interactively (password input is hidden and hashed before saving):
-```powershell
-.\.venv\Scripts\flask.exe --app run.py create-admin
-```
-You can also pass options or environment variables (`ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) in automated setups. Duplicate accounts are rejected automatically.
+### 5. Initial Super Admin Setup & Admin Creation
+1. **Create the initial Super Admin** (interactive hidden password prompt, or set `SUPERADMIN_USERNAME`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`):
+   ```powershell
+   .\.venv\Scripts\flask.exe --app run.py create-superadmin
+   ```
+   *(If upgrading an existing database with an existing primary admin, the migration promotes the primary admin to `superadmin`, or you can promote an existing admin via `.\.venv\Scripts\flask.exe --app run.py promote-superadmin`.)*
+2. **Create additional standard Admin accounts:**
+   - **Recommended (Web UI):** Sign in as Super Admin → open **User Management** → click **Create Admin Account**.
+   - **CLI option:** `.\.venv\Scripts\flask.exe --app run.py create-admin`
+
+See [AUTHENTICATION_AND_RBAC.md](docs/AUTHENTICATION_AND_RBAC.md) and [DATABASE_ARCHITECTURE.md](docs/DATABASE_ARCHITECTURE.md) for full permission and schema details.
 
 ### 6. Run the Application
 ```powershell
 .\.venv\Scripts\flask.exe --app run.py run
 ```
-Then open `http://127.0.0.1:5000` in your browser and sign in with your administrator email and password.
+Then open `http://127.0.0.1:5000` in your browser and sign in. Super Admins land on the **Super Admin Dashboard**; Admins land on the **Admin Dashboard**.
 
 ---
 

@@ -1,10 +1,11 @@
-"""Admin dashboard and settings routes blueprint."""
+"""Role-aware dashboard and Super Admin system settings routes blueprint."""
 
 from datetime import date
 from flask import Blueprint, render_template
+from flask_login import current_user
 
-from app.models import AllocationRun, ExamSession, Hall, Student, Subject
-from app.services.auth_service import admin_required
+from app.models import AllocationRun, AuditLog, ExamSession, Hall, Student, Subject, User
+from app.services.auth_service import admin_required, superadmin_required
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -29,7 +30,7 @@ def render_module_placeholder(
 @dashboard_bp.get("/dashboard")
 @admin_required
 def index():
-    """Render the administration dashboard using live database statistics."""
+    """Render the role-appropriate Super Admin or Admin dashboard from live DB data."""
     stats = {
         "total_students": Student.query.count(),
         "total_halls": Hall.query.count(),
@@ -48,6 +49,28 @@ def index():
         AllocationRun.query.order_by(AllocationRun.created_at.desc()).limit(5).all()
     )
 
+    if current_user.is_superadmin:
+        admin_stats = {
+            "total_users": User.query.count(),
+            "active_admins": User.query.filter_by(role="admin", is_active=True).count(),
+            "active_superadmins": User.query.filter_by(role="superadmin", is_active=True).count(),
+            "total_audit_logs": AuditLog.query.count(),
+        }
+        recent_audit_logs = (
+            AuditLog.query.order_by(AuditLog.created_at.desc(), AuditLog.log_id.desc())
+            .limit(5)
+            .all()
+        )
+        return render_template(
+            "dashboard/superadmin_index.html",
+            stats=stats,
+            admin_stats=admin_stats,
+            upcoming_exams=upcoming_exams,
+            recent_allocations=recent_allocations,
+            recent_audit_logs=recent_audit_logs,
+            active_nav="dashboard",
+        )
+
     return render_template(
         "dashboard/index.html",
         stats=stats,
@@ -58,12 +81,12 @@ def index():
 
 
 @dashboard_bp.get("/settings")
-@admin_required
+@superadmin_required
 def settings():
-    """Protected placeholder view for system settings."""
+    """Super Admin-only system settings placeholder view."""
     return render_module_placeholder(
-        module_name="Settings",
-        phase_label="Planned Configuration",
-        description="System-wide defaults and account management options will be expanded in later phases.",
+        module_name="System Settings",
+        phase_label="Super Admin Configuration",
+        description="Restricted system-wide configuration options managed exclusively by Super Administrators.",
         active_nav="settings",
     )

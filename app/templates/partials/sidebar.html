@@ -1,25 +1,28 @@
 {% set nav_items = [
-  ('dashboard', 'Dashboard', url_for('dashboard.index'), 'bi-speedometer2', true, ''),
-  ('students', 'Students', url_for('students.index'), 'bi-people', true, ''),
-  ('subjects', 'Subjects', url_for('subjects.index'), 'bi-book', false, 'Phase 5'),
-  ('exams', 'Examinations', url_for('exams.index'), 'bi-calendar-event', false, 'Phase 5'),
-  ('halls', 'Examination Halls', url_for('halls.index'), 'bi-building', true, ''),
-  ('seats', 'Seat Management', url_for('seats.index'), 'bi-grid', true, ''),
-  ('constraints', 'Constraints', url_for('constraints.index'), 'bi-sliders', false, 'Phase 5'),
-  ('hall_allocation', 'Hall Allocation', url_for('allocations.hall_allotment'), 'bi-diagram-3', false, 'Phase 6'),
-  ('seating_arrangement', 'Seating Arrangement', url_for('allocations.seating'), 'bi-layout-wtf', false, 'Phase 7'),
-  ('validation', 'Validation', url_for('allocations.validation'), 'bi-shield-check', false, 'Phase 8'),
-  ('reports', 'Reports', url_for('reports.index'), 'bi-file-earmark-text', false, 'Phase 9'),
-  ('settings', 'Settings', url_for('dashboard.settings'), 'bi-gear', false, 'Planned')
+  ('dashboard', 'Dashboard', url_for('dashboard.index'), 'bi-speedometer2', true, '', false),
+  ('users', 'User Management', url_for('users.index'), 'bi-person-badge', true, '', true),
+  ('students', 'Students', url_for('students.index'), 'bi-people', true, '', false),
+  ('subjects', 'Subjects', url_for('subjects.index'), 'bi-book', false, 'Phase 5', false),
+  ('exams', 'Examinations', url_for('exams.index'), 'bi-calendar-event', false, 'Phase 5', false),
+  ('halls', 'Examination Halls', url_for('halls.index'), 'bi-building', true, '', false),
+  ('seats', 'Seat Management', url_for('seats.index'), 'bi-grid', true, '', false),
+  ('constraints', 'Constraints', url_for('constraints.index'), 'bi-sliders', false, 'Phase 5', false),
+  ('hall_allocation', 'Hall Allocation', url_for('allocations.hall_allotment'), 'bi-diagram-3', false, 'Phase 6', false),
+  ('seating_arrangement', 'Seating Arrangement', url_for('allocations.seating'), 'bi-layout-wtf', false, 'Phase 7', false),
+  ('validation', 'Validation', url_for('allocations.validation'), 'bi-shield-check', false, 'Phase 8', false),
+  ('reports', 'Reports', url_for('reports.index'), 'bi-file-earmark-text', false, 'Phase 9', false),
+  ('audit', 'Audit Logs', url_for('audit.index'), 'bi-journal-text', true, '', true),
+  ('settings', 'System Settings', url_for('dashboard.settings'), 'bi-gear', false, 'Restricted', true)
 ] %}
 
 <nav id="adminSidebar" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end no-print">
   <div class="position-sticky pt-3 pb-4">
     <div class="px-3 mb-2 text-uppercase text-muted small fw-semibold">
-      Administration
+      {% if current_user.is_superadmin %}Super Admin{% else %}Administration{% endif %}
     </div>
     <ul class="nav flex-column">
-      {% for key, label, href, icon, is_ready, phase_tag in nav_items %}
+      {% for key, label, href, icon, is_ready, phase_tag, superadmin_only in nav_items %}
+      {% if not superadmin_only or current_user.is_superadmin %}
       <li class="nav-item">
         <a class="nav-link d-flex align-items-center justify-content-between {% if active_nav == key %}active fw-semibold{% else %}text-dark{% endif %}" href="{{ href }}">
           <span><i class="bi {{ icon }} me-2"></i>{{ label }}</span>
@@ -28,6 +31,7 @@
           {% endif %}
         </a>
       </li>
+      {% endif %}
       {% endfor %}
     </ul>
   </div>

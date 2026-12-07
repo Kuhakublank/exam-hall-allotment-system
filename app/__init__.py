@@ -54,6 +54,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     from app.routes import (
         allocations_bp,
+        audit_bp,
         auth_bp,
         constraints_bp,
         dashboard_bp,
@@ -64,12 +65,15 @@ def create_app(config_name: str | None = None) -> Flask:
         seats_bp,
         students_bp,
         subjects_bp,
+        users_bp,
     )
 
     for blueprint in (
         health_bp,
         auth_bp,
         dashboard_bp,
+        users_bp,
+        audit_bp,
         students_bp,
         subjects_bp,
         exams_bp,
@@ -82,6 +86,11 @@ def create_app(config_name: str | None = None) -> Flask:
         flask_app.register_blueprint(blueprint)
 
     register_cli_commands(flask_app)
+
+    @flask_app.errorhandler(403)
+    def forbidden(_error):
+        """Return a clean HTTP 403 Forbidden page on unauthorized role access."""
+        return render_template("errors/403.html"), 403
 
     @flask_app.errorhandler(413)
     def request_entity_too_large(_error):

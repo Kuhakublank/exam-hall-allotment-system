@@ -28,7 +28,13 @@ PROTECTED_ROUTES = [
     "/allocations/seating",
     "/allocations/validation",
     "/reports/",
+]
+
+SUPERADMIN_ONLY_ROUTES = [
     "/settings",
+    "/admin/users/",
+    "/admin/users/new",
+    "/admin/audit-logs/",
 ]
 
 
@@ -62,7 +68,7 @@ def _login_client(client, email: str, password: str):
     )
 
 
-@pytest.mark.parametrize("route_path", PROTECTED_ROUTES)
+@pytest.mark.parametrize("route_path", PROTECTED_ROUTES + SUPERADMIN_ONLY_ROUTES)
 def test_unauthenticated_access_blocked_on_all_protected_routes(client, route_path):
     """Unauthenticated direct URL requests must redirect to /auth/login."""
     response = client.get(route_path, follow_redirects=False)
@@ -81,7 +87,7 @@ def test_login_requires_csrf_token(client, db_session):
 
 
 def test_successful_admin_login_and_protected_route_access(client, db_session):
-    """Valid admin credentials log in and grant access to dashboard and module routes."""
+    """Valid admin logs in, accesses operational routes, and gets 403 on Super Admin routes."""
     _create_user(db_session, "admin", "admin@test.edu", "ValidPass!123")
 
     resp = _login_client(client, "admin@test.edu", "ValidPass!123")
@@ -89,6 +95,22 @@ def test_successful_admin_login_and_protected_route_access(client, db_session):
     assert resp.headers["Location"].endswith("/dashboard")
 
     for route_path in PROTECTED_ROUTES:
+        page = client.get(route_path)
+        assert page.status_code == 200, f"Expected 200 for {route_path}"
+
+    for restricted_path in SUPERADMIN_ONLY_ROUTES:
+        restricted_resp = client.get(restricted_path)
+        assert restricted_resp.status_code == 403, f"Expected 403 for {restricted_path}"
+
+
+def test_superadmin_can_access_settings_and_all_routes(client, db_session):
+    """Super Admin receives HTTP 200 on /settings and all Super Admin routes."""
+    _create_user(db_session, "sadmin", "sadmin@test.edu", "ValidPass!123", role="superadmin")
+
+    resp = _login_client(client, "sadmin@test.edu", "ValidPass!123")
+    assert resp.status_code == 302
+
+    for route_path in PROTECTED_ROUTES + SUPERADMIN_ONLY_ROUTES:
         page = client.get(route_path)
         assert page.status_code == 200, f"Expected 200 for {route_path}"
 
@@ -110,28 +132,27 @@ def test_incorrect_password_and_unknown_email_return_uniform_error(client, db_se
 
 
 def test_non_admin_user_forbidden(client, db_session):
-    """Non-admin accounts are rejected at login and blocked with 403 on admin routes."""
-    viewer = _create_user(db_session, "viewer", "viewer@test.edu", "ValidPass!123", role="viewer")
-    resp = _login_client(client, "viewer@test.edu", "ValidPass!123")
-    assert resp.status_code == 401
+    """Invalid roles are rejected, tampered cookies fail, and Admin gets 403 on Super Admin routes."""
+    with pytest.raises(ValueError, match="Invalid role"):
+        _create_user(db_session, "viewer", "viewer@test.edu", "ValidPass!123", role="viewer")
+    db_session.rollback()
+
+    admin = _create_user(db_session, "op_admin", "opadmin@test.edu", "ValidPass!123", role="admin")
 
     # Tampering only _user_id in session cookie is blocked by session_protection='strong'
     with client.session_transaction() as sess:
-        sess["_user_id"] = str(viewer.user_id)
+        sess["_user_id"] = str(admin.user_id)
     tampered_resp = client.get("/dashboard", follow_redirects=False)
     assert tampered_resp.status_code == 302
     assert "/auth/login" in tampered_resp.headers["Location"]
 
-    # An authenticated session whose role is not 'admin' receives 403 from @admin_required
-    admin = _create_user(db_session, "demoted", "demoted@test.edu", "ValidPass!123", role="admin")
-    login_resp = _login_client(client, "demoted@test.edu", "ValidPass!123")
+    # An authenticated Admin receives 403 Forbidden on Super Admin-only routes
+    login_resp = _login_client(client, "opadmin@test.edu", "ValidPass!123")
     assert login_resp.status_code == 302
 
-    admin.role = "viewer"
-    db_session.commit()
-
-    dashboard_resp = client.get("/dashboard")
-    assert dashboard_resp.status_code == 403
+    for restricted_path in SUPERADMIN_ONLY_ROUTES:
+        resp = client.get(restricted_path)
+        assert resp.status_code == 403
 
 
 def test_logout_invalidates_session(client, db_session):

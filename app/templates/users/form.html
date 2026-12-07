@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}{% if target_user %}Edit {{ target_user.username }}{% else %}Create Admin Account{% endif %} | Exam Seating System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center pb-2 mb-4 border-bottom">
+  <h1 class="h3 mb-0">{% if target_user %}Edit Administrator Account{% else %}Create Admin Account{% endif %}</h1>
+  <a href="{{ url_for('users.index') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Admin Management
+  </a>
+</div>
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        {% if target_user %}
+        <div class="alert alert-light border small mb-3">
+          Account role: <strong>{{ "Super Admin" if target_user.is_superadmin else "Admin" }}</strong> (roles cannot be changed from this form).
+        </div>
+        {% else %}
+        <div class="alert alert-info small mb-3">
+          New accounts created here are automatically assigned the <strong>Admin</strong> role.
+        </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">
+            <label for="{{ form.full_name.id }}" class="form-label">{{ form.full_name.label.text }}</label>
+            {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="e.g., Sita Sharma") }}
+            {% for error in form.full_name.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label for="{{ form.username.id }}" class="form-label">{{ form.username.label.text }}</label>
+              {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), placeholder="e.g., sita_admin") }}
+              {% for error in form.username.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="col-sm-6">
+              <label for="{{ form.email.id }}" class="form-label">{{ form.email.label.text }}</label>
+              {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="admin@university.edu") }}
+              {% for error in form.email.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if target_user %}
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6">
+              <label for="{{ form.new_password.id }}" class="form-label">{{ form.new_password.label.text }}</label>
+              {{ form.new_password(class="form-control" + (" is-invalid" if form.new_password.errors else ""), autocomplete="new-password") }}
+              {% for error in form.new_password.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-sm-6">
+              <label for="{{ form.confirm_password.id }}" class="form-label">{{ form.confirm_password.label.text }}</label>
+              {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), autocomplete="new-password") }}
+              {% for error in form.confirm_password.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          {% else %}
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6">
+              <label for="{{ form.password.id }}" class="form-label">{{ form.password.label.text }}</label>
+              {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), autocomplete="new-password") }}
+              {% for error in form.password.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-sm-6">
+              <label for="{{ form.confirm_password.id }}" class="form-label">{{ form.confirm_password.label.text }}</label>
+              {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), autocomplete="new-password") }}
+              {% for error in form.confirm_password.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              {% if target_user %}Save Changes{% else %}Create Admin{% endif %}
+            </button>
+            <a href="{{ url_for('users.index') }}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

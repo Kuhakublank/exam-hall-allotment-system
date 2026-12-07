@@ -21,8 +21,10 @@
     </button>
     <div class="d-flex align-items-center ms-auto px-3 py-2 gap-3 text-light small">
       <span class="d-none d-sm-inline">
-        <i class="bi bi-person-circle me-1"></i>{{ current_user.username }}
-        <span class="badge bg-secondary ms-1">{{ current_user.role }}</span>
+        <i class="bi bi-person-circle me-1"></i>{{ current_user.display_name }}
+        <span class="badge {% if current_user.is_superadmin %}bg-primary{% else %}bg-secondary{% endif %} ms-1">
+          {{ "Super Admin" if current_user.is_superadmin else "Admin" }}
+        </span>
       </span>
       <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
